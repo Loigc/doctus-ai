@@ -80,11 +80,11 @@ async function generate(){
  const endpoint=localStorage.getItem('tb_api_url')||'/api/generate';
  const btn=document.querySelector('#generate');btn.disabled=true;btn.textContent='◌  Connecting to AI provider…';
  try{
-   if(endpoint!='/api/generate'){
+   {
      const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
      if(!res.ok)throw new Error('Backend returned '+res.status);
      const data=await res.json();
-     if(data.status==='queued'||data.status==='processing'){toast('Job diterima. Job ID: '+(data.jobId||'pending'));state.history.unshift(job);render();return}
+     if(data.status==='ok'||data.status==='queued'||data.status==='processing'){toast('Job diterima. Job ID: '+(data.jobId||'pending'));state.history.unshift(job);render();return}
      if(data.videoUrl){toast('Video selesai! URL: '+data.videoUrl);state.history.unshift(job);render();return}
      throw new Error(data.message||'Respons provider belum dikenali.');
    }
