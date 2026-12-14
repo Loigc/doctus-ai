@@ -2,7 +2,7 @@
 export async function onRequest(context) {
   if (context.request.method !== "POST") {
     return Response.json(
-      { message: "Gunakan metode POST." },
+      { status: "error", message: "Gunakan metode POST." },
       { status: 405 }
     );
   }
@@ -12,7 +12,7 @@ export async function onRequest(context) {
 
     if (!apiKey) {
       return Response.json(
-        { status: "error", message: "API Key belum dipasang di Cloudflare." },
+        { status: "error", message: "AGNES_API_KEY belum dipasang." },
         { status: 500 }
       );
     }
@@ -22,13 +22,13 @@ export async function onRequest(context) {
 
     if (!prompt) {
       return Response.json(
-        { status: "error", message: "Deskripsi video masih kosong." },
+        { status: "error", message: "Deskripsi video kosong." },
         { status: 400 }
       );
     }
 
-    const allowedRatios = ["16:9", "9:16", "1:1"];
-    const ratio = allowedRatios.includes(data.ratio)
+    const ratios = ["16:9", "9:16", "1:1"];
+    const ratio = ratios.includes(data.ratio)
       ? data.ratio
       : "16:9";
 
@@ -42,7 +42,7 @@ export async function onRequest(context) {
         },
         body: JSON.stringify({
           model: "agnes-video-2.5-flash",
-          prompt,
+          prompt: prompt,
           mode: "text",
           seconds: "5",
           size: "720P",
@@ -58,22 +58,19 @@ export async function onRequest(context) {
       return Response.json(
         {
           status: "error",
-          message: result.error?.message ||
-            result.message ||
-            "Agnes AI gagal menerima permintaan."
+          message: result.message || "Agnes AI menolak permintaan."
         },
         { status: 502 }
       );
     }
 
-    const jobId =
-      result.video_id || result.id || result.task_id;
+    const videoId = result.video_id || result.id;
 
-    if (!jobId) {
+    if (!videoId) {
       return Response.json(
         {
           status: "error",
-          message: "Agnes AI tidak memberikan ID pekerjaan."
+          message: "ID video tidak ditemukan."
         },
         { status: 502 }
       );
@@ -82,9 +79,9 @@ export async function onRequest(context) {
     return Response.json({
       status: "queued",
       app: "Doctus AI",
-      jobId,
-      videoId: result.video_id || null,
-      message: "Permintaan video berhasil dikirim ke Agnes AI."
+      jobId: videoId,
+      videoId: videoId,
+      message: "Permintaan video diterima Agnes AI."
     });
 
   } catch (error) {
