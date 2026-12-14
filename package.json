@@ -1,3 +1,4 @@
+
 {
   "name": "doctus-ai",
   "version": "1.0.0",
@@ -15,7 +16,9 @@
   "dependencies": {
     "@capacitor/android": "^7.4.3",
     "@capacitor/core": "^7.4.3",
-    "lucide": "^0.468.0"
+    "lucide": "^0.468.0",
+    "express": "^4.21.2",
+    "cors": "^2.8.5"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
