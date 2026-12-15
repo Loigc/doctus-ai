@@ -73,7 +73,113 @@ function bindPage(){
  document.querySelector('#assetFile')?.addEventListener('change',e=>{if(e.target.files[0])toast('File dipilih: '+e.target.files[0].name)});
 }
 function count(){let t=document.querySelector('#prompt');if(t)document.querySelector('#count').textContent=t.value.length+' / 1,000'}
-async function generate(){
+
+async function generate() {
+  const prompt = document.querySelector('#prompt').value.trim();
+
+  if (!prompt) {
+    toast('Tulis deskripsi video terlebih dahulu.');
+    document.querySelector('#prompt').focus();
+    return;
+  }
+
+  if (state.mode === 'image' && !state.file) {
+    toast('Upload gambar terlebih dahulu.');
+    return;
+  }
+
+  const job = {
+    prompt,
+    mode: state.mode,
+    ratio: document.querySelector('#ratio').value,
+    durationMinutes: Number(document.querySelector('#duration').value),
+    sceneCount: Math.ceil(Number(document.querySelector('#duration').value) * 60 / 8),
+    niche: document.querySelector('#niche').value,
+    style: document.querySelector('#style').value,
+    quality: document.querySelector('#quality').value,
+    language: document.querySelector('#language').value,
+    voice: document.querySelector('#voice').value,
+    subtitles: document.querySelector('#subtitles').value,
+    characterConsistency: {
+      enabled: document.querySelector('#characterLock').checked,
+      name: document.querySelector('#characterName').value.trim(),
+      role: document.querySelector('#characterRole').value.trim(),
+      appearance: document.querySelector('#characterDescription').value.trim(),
+      referenceImageDataUrl: state.characterImage,
+      referenceImageName: state.characterImageName
+    },
+    created: Date.now()
+  };
+
+  const btn = document.querySelector('#generate');
+  btn.disabled = true;
+
+  try {
+    btn.textContent = '◌ Mengirim permintaan video...';
+
+    const response = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(job)
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.jobId) {
+      throw new Error(data.message || 'Gagal mengirim permintaan video.');
+    }
+
+    const videoId = data.jobId;
+
+    toast('Permintaan diterima. Memproses video...');
+
+    for (let attempt = 1; attempt <= 60; attempt++) {
+      btn.textContent = '◌ Memproses video... ' + attempt + '/60';
+
+      await new Promise(resolve => setTimeout(resolve, 10000));
+
+      const statusResponse = await fetch(
+        '/api/status?video_id=' + encodeURIComponent(videoId)
+      );
+
+      const statusData = await statusResponse.json();
+
+      if (!statusResponse.ok || statusData.status === 'error') {
+        throw new Error(statusData.message || 'Gagal memeriksa status video.');
+      }
+
+      if (statusData.status === 'completed' && statusData.videoUrl) {
+        job.videoUrl = statusData.videoUrl;
+        job.jobId = videoId;
+
+        state.history.unshift(job);
+        render();
+
+        toast('Video berhasil dibuat!');
+
+        window.open(statusData.videoUrl, '_blank');
+        return;
+      }
+
+      if (statusData.status === 'failed') {
+        throw new Error(statusData.error || 'Pembuatan video gagal.');
+      }
+    }
+
+    toast('Video masih diproses. Silakan coba periksa kembali nanti.');
+
+  } catch (error) {
+    toast('Gagal: ' + error.message);
+  } finally {
+    const button = document.querySelector('#generate');
+
+    if (button) {
+      button.disabled = false;
+      button.textContent = '✦ Generate AI video';
+    }
+  }
+}
+(){
  const prompt=document.querySelector('#prompt').value.trim();if(!prompt){toast('Tulis deskripsi video terlebih dahulu.');document.querySelector('#prompt').focus();return}
  if(state.mode==='image'&&!state.file){toast('Upload gambar terlebih dahulu.');return}
  const job={prompt,mode:state.mode,ratio:document.querySelector('#ratio').value,durationMinutes:Number(document.querySelector('#duration').value),sceneCount:Math.ceil(Number(document.querySelector('#duration').value)*60/8),niche:document.querySelector('#niche').value,style:document.querySelector('#style').value,quality:document.querySelector('#quality').value,language:document.querySelector('#language').value,voice:document.querySelector('#voice').value,subtitles:document.querySelector('#subtitles').value,characterConsistency:{enabled:document.querySelector('#characterLock').checked,name:document.querySelector('#characterName').value.trim(),role:document.querySelector('#characterRole').value.trim(),appearance:document.querySelector('#characterDescription').value.trim(),referenceImageDataUrl:state.characterImage,referenceImageName:state.characterImageName,instructions:'Keep the same identity, face, hairstyle, body proportions, outfit, color palette and distinctive accessories across every scene. Use the reference image as the identity anchor. Do not redesign the character between shots.'},pipeline:['script','storyboard','visual_generation','voiceover','music','subtitles','editing','mp4_export'],created:Date.now()};
