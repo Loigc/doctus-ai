@@ -82,7 +82,12 @@ async function generate(){
  try{
    {
      const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
-     if(!res.ok)throw new Error('Backend returned '+res.status);
+     
+if(!res.ok){
+  const errorText = await res.text();
+  throw new Error('Backend '+res.status+': '+errorText);
+}
+     
      const data=await res.json();
      if(data.status==='ok'||data.status==='queued'||data.status==='processing'){toast('Job diterima. Job ID: '+(data.jobId||'pending'));state.history.unshift(job);render();return}
      if(data.videoUrl){toast('Video selesai! URL: '+data.videoUrl);state.history.unshift(job);render();return}
