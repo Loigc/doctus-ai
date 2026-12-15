@@ -84,13 +84,16 @@ export async function onRequest(context) {
       message: "Permintaan video diterima Agnes AI."
     });
 
-  } catch (error) {
-    return Response.json(
-      {
-        status: "error",
-        message: error.message || "Terjadi kesalahan."
-      },
-      { status: 500 }
-    );
-  }
+  
+} catch (error) {
+  return Response.json(
+    {
+      status: "error",
+      message: String(error.message || error),
+      detail: "Kesalahan terjadi saat menghubungi Agnes AI."
+    },
+    { status: 500 }
+  );
 }
+}
+
